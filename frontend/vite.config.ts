@@ -18,6 +18,11 @@ export default defineConfig(async ({ mode }) => {
   return {
     envDir: '..',
     plugins,
+    css: {
+      postcss: {
+        plugins: [],
+      },
+    },
     server: {
       proxy: useNestBackend
         ? {

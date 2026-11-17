@@ -89,6 +89,15 @@ const ADMIN_NAV: NavItem[] = [
       </svg>
     ),
   },
+  {
+    to: '/admin/estadisticas',
+    label: 'Estadísticas',
+    icon: (
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+        <path d="M3 15h12M5 12V8M9 12V4M13 12V6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      </svg>
+    ),
+  },
 ];
 
 const ROLE_NAV = { student: STUDENT_NAV, evaluator: EVALUATOR_NAV, admin: ADMIN_NAV };

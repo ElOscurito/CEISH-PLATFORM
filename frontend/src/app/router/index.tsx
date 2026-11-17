@@ -14,6 +14,7 @@ import { ResearchManagementPanel } from '../../features/admin/components/Researc
 import { ResearchDetailPage } from '../../features/admin/components/ResearchDetailPage';
 import { StratificationDashboard } from '../../features/evaluator/StratificationDashboard';
 import { QualificationDashboard } from '../../features/evaluator/QualificationDashboard';
+import { AdminMetricsDashboard } from '../../features/extensions/admin-metrics/AdminMetricsDashboard';
 
 function RootRedirect() {
   const currentUser = useAuthStore((s) => s.currentUser);
@@ -57,6 +58,7 @@ export function AppRouter() {
           <Route path="/admin/solicitudes" element={<RequireRole role="admin"><RegistrationRequestsPanel /></RequireRole>} />
           <Route path="/admin/investigaciones" element={<RequireRole role="admin"><ResearchManagementPanel /></RequireRole>} />
           <Route path="/admin/investigaciones/:submissionId" element={<RequireRole role="admin"><ResearchDetailPage /></RequireRole>} />
+          <Route path="/admin/estadisticas" element={<RequireRole role="admin"><AdminMetricsDashboard /></RequireRole>} />
         </Route>
 
         {/* Root redirect */}
