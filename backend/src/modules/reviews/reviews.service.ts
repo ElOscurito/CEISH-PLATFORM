@@ -1,4 +1,9 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
+import { generateReport } from "../extensions/visual-annotations/report";
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
 import { PrismaService } from "../../common/prisma/prisma.service";
 
 const STAGE_TEMPLATE = [
@@ -166,8 +171,8 @@ export class ReviewsService {
     if (!review) throw new NotFoundException("Revisión no encontrada");
 
     await this.prisma.$transaction(async (tx) => {
-      await tx.review.update({
-        where: { id: review.id },
+      const saved = await tx.review.updateMany({
+        where: { id: review.id, status: { not: "completed" } },
         data: {
           comment: input.comment ?? undefined,
           grade: input.grade !== undefined ? input.grade : undefined,
@@ -175,10 +180,14 @@ export class ReviewsService {
         },
       });
 
+      if (!saved.count) {
+        if (input.status === "completed") return;
+        throw new ConflictException("La revisión está cerrada");
+      }
       if (input.stages) {
         for (const st of input.stages) {
           await tx.reviewStage.update({
-            where: { id: st.id },
+            where: { id: st.id, reviewId: review.id },
             data: {
               status: st.status,
               completedAt: st.status === "completed" ? new Date() : null,
@@ -188,7 +197,7 @@ export class ReviewsService {
           if (st.criteria) {
             for (const cr of st.criteria) {
               await tx.criteriaEvaluation.update({
-                where: { id: cr.id },
+                where: { id: cr.id, stageId: st.id },
                 data: {
                   status: cr.status,
                   comment: cr.comment ?? undefined,
@@ -221,6 +230,7 @@ export class ReviewsService {
       }
 
       if (input.status === "completed") {
+        await generateReport(tx, input.submissionId);
         await tx.submission.update({
           where: { id: input.submissionId },
           data: {

@@ -1,3 +1,4 @@
+import { reportUrl } from '../../extensions/visual-annotations/routes';
 import type { StudentSubmission } from '../../../shared/types/platform.types';
 
 interface Props {
@@ -156,6 +157,7 @@ export function SubmissionCard({ submission, onView, onEdit, onDelete, onSubmitC
               Revisado el {formatDateTime(submission.reviewedAt)}
             </p>
           )}
+          {submission.documentName.toLowerCase().endsWith('.docx') && <a href={reportUrl(submission.id)}>Descargar informe de observaciones (.docx)</a>}
           {submission.finalComment && (
             <div className="submission-card__final-comment">
               <span className="submission-card__comment-label">Comentario del evaluador</span>

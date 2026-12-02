@@ -49,9 +49,10 @@ export function useReview(submissionId: string) {
   };
 
   const handleComplete = async (finalComment: string, grade: number) => {
+    const previous = useReviewStore.getState().review;
     completeReview(finalComment, grade);
     const updated = useReviewStore.getState().review;
-    if (updated) await platformService.saveReview(updated);
+    try { if (updated) await platformService.saveReview(updated); } catch (error) { setReview(previous); throw error; }
   };
 
   const handleSave = async () => {

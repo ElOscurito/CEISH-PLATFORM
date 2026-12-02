@@ -1,3 +1,4 @@
+import { VisualAnnotationsModule } from "./modules/extensions/visual-annotations/visual-annotations.module";
 import { Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
 import { PrismaModule } from "./common/prisma/prisma.module";
@@ -29,6 +30,7 @@ import { ReviewsModule } from "./modules/reviews/reviews.module";
     AnnexesModule,
     AdminModule,
     ReviewsModule,
+    VisualAnnotationsModule,
   ],
 })
 export class AppModule {}

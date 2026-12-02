@@ -1,3 +1,4 @@
+import { AnnotatedDocument } from '../../extensions/visual-annotations/AnnotatedDocument';
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useReview } from '../hooks/useReview';
@@ -23,6 +24,8 @@ interface FinalizeModalProps {
 function FinalizeModal({ onConfirm, onCancel }: FinalizeModalProps) {
   const [comment, setComment] = useState('');
   const [grade, setGrade] = useState('');
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
 
   return (
     <div className="modal-backdrop" onClick={(e) => { if (e.target === e.currentTarget) onCancel(); }}>
@@ -60,12 +63,12 @@ function FinalizeModal({ onConfirm, onCancel }: FinalizeModalProps) {
             />
           </div>
         </div>
-        <div className="modal__footer">
+        {error && <p role="alert">{error}</p>}<div className="modal__footer">
           <button className="eval-btn eval-btn--outline" onClick={onCancel}>Cancelar</button>
           <button
             className="eval-btn eval-btn--primary"
-            disabled={!comment.trim() || grade === ''}
-            onClick={() => onConfirm(comment, parseFloat(grade))}
+            disabled={saving || !comment.trim() || grade === '' || Number(grade)<0 || Number(grade)>10}
+            onClick={async () => { setSaving(true); try { await onConfirm(comment, Number(grade)); } catch (e) {setError(e instanceof Error ? e.message : 'No se pudo finalizar la revisión');} finally {setSaving(false);} }}
           >
             Confirmar y finalizar
           </button>
@@ -97,6 +100,7 @@ export function ReviewPage() {
     updatePageRef,
   } = useReview(submissionId);
 
+  const [pendingAnnotation, setPendingAnnotation] = useState(false);
   const pdf = usePDFViewer();
   const { loadFile } = pdf;
 
@@ -173,7 +177,7 @@ export function ReviewPage() {
             <>
               <button className="eval-btn eval-btn--ghost" onClick={handleSave}>Guardar</button>
               {isLastStage ? (
-                <button className="eval-btn eval-btn--primary" onClick={() => setShowFinalizeModal(true)}>
+                <button className="eval-btn eval-btn--primary" disabled={pendingAnnotation} onClick={() => setShowFinalizeModal(true)}>
                   Finalizar entrega
                 </button>
               ) : (
@@ -193,7 +197,7 @@ export function ReviewPage() {
       <div className="eval-body">
         <main className="eval-pdf-panel">
           {submission && !submission.documentName.toLowerCase().endsWith('.pdf') ? (
-            <DocxViewer url={storageService.getRawUrl(submissionId)} />
+            submission.documentName.toLowerCase().endsWith('.docx') ? <AnnotatedDocument key={submissionId} url={storageService.getRawUrl(submissionId)} id={submissionId} closed={isComplete} onPending={setPendingAnnotation}/> : <DocxViewer key={submissionId} url={storageService.getRawUrl(submissionId)} />
           ) : (
             <PDFViewer
               file={pdf.pdfFile}

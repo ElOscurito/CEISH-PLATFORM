@@ -168,6 +168,7 @@ function toSaveReviewPayload(review: Review) {
     comment: review.finalComment ?? '',
     grade: review.grade ?? null,
     stages: review.stages.map((s) => ({
+      id: s.id,
       stageNumber: s.order,
       status: s.status,
       completedAt: s.status === 'completed' ? new Date().toISOString() : null,
@@ -175,6 +176,7 @@ function toSaveReviewPayload(review: Review) {
         id: c.id,
         status: c.status,
         comment: c.observation ?? '',
+        pageNumber: c.pageReference ?? null,
         pageReference: c.pageReference ?? null,
       })),
     })),
