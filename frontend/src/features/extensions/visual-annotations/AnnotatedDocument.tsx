@@ -11,7 +11,7 @@ interface Box {
   width: number;
   height: number;
 }
-interface Note {
+export interface Note {
   id?: string;
   page_number: number;
   bounding_box: Box;
@@ -111,12 +111,14 @@ export function AnnotatedDocument({
   url,
   id,
   closed,
+  title = "Documento revisado",
   onPending,
 }: {
   url: string;
   id: string;
   closed: boolean;
-  onPending: (pending: boolean) => void;
+  title?: string;
+  onPending?: (pending: boolean) => void;
 }) {
   const [pages, setPages] = useState<HTMLElement[]>([]);
   const [notes, setNotes] = useState<Note[]>([]);
@@ -144,8 +146,8 @@ export function AnnotatedDocument({
     };
   }, [base]);
   useEffect(() => {
-    onPending(Boolean(draft || busy || draw));
-    return () => onPending(false);
+    onPending?.(Boolean(draft || busy || draw));
+    return () => onPending?.(false);
   }, [draft, busy, draw, onPending]);
   async function save(note: Note, remove = false) {
     setBusy(true);
@@ -190,7 +192,17 @@ export function AnnotatedDocument({
             {draw ? "Cancelar marcado" : "Marcar región"}
           </button>
         )}
-        {closed && <a href={reportUrl(id)}>Descargar informe Word</a>}
+        {closed && <button disabled={!ready || !pages.length || busy} onClick={async () => {
+          setBusy(true);
+          setError("");
+          try {
+            const { downloadMarkedReport } = await import("./downloadMarkedReport");
+            await downloadMarkedReport(pages, notes, title);
+          } catch (e) {
+            setError(e instanceof Error ? e.message : "No se pudo crear el informe.");
+          } finally { setBusy(false); }
+        }}>{busy ? "Preparando Word…" : "Descargar Word con marcas"}</button>}
+        {closed && <a href={reportUrl(id)}>Descargar resumen de texto</a>}
         {draw && <span>Arrastra sobre la página para marcar una región.</span>}
       </div>
       {error && <p role="alert">{error}</p>}
@@ -198,7 +210,7 @@ export function AnnotatedDocument({
         <DocxViewer url={url} onPages={setPages} />
         <details
           className="annotation-inspector"
-          open={draft ? true : undefined}
+          open={closed || draft ? true : undefined}
         >
           <summary>Observaciones ({notes.length})</summary>
           {notes.map((n) => (

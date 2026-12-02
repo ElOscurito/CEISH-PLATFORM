@@ -1,3 +1,6 @@
+import { useRef, useState } from 'react';
+import { AnnotatedDocument } from '../../extensions/visual-annotations/AnnotatedDocument';
+import { storageService } from '../../../services/storage';
 import { reportUrl } from '../../extensions/visual-annotations/routes';
 import type { StudentSubmission } from '../../../shared/types/platform.types';
 
@@ -57,6 +60,8 @@ const QUALIFICATION_LABEL = {
 } as const;
 
 export function SubmissionCard({ submission, onView, onEdit, onDelete, onSubmitCorrections }: Props) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [viewing, setViewing] = useState(false);
   const status = STATUS_CONFIG[submission.status];
   const isReviewed = submission.status === 'reviewed';
   const canModify = submission.classificationStatus === 'awaiting-assignment'
@@ -157,7 +162,15 @@ export function SubmissionCard({ submission, onView, onEdit, onDelete, onSubmitC
               Revisado el {formatDateTime(submission.reviewedAt)}
             </p>
           )}
-          {submission.documentName.toLowerCase().endsWith('.docx') && <a href={reportUrl(submission.id)}>Descargar informe de observaciones (.docx)</a>}
+          {submission.documentName.toLowerCase().endsWith('.docx') && <>
+            <button className="eval-btn eval-btn--outline" onClick={() => {setViewing(true); dialog.current?.showModal();}}>Ver y descargar observaciones</button>
+            <a href={reportUrl(submission.id)}>Descargar resumen de texto (.docx)</a>
+            <dialog ref={dialog} aria-label="Documento con observaciones" className="student-annotation-dialog" onClose={() => setViewing(false)}>
+              <header><strong>{submission.documentName}</strong><button onClick={() => dialog.current?.close()}>Cerrar</button></header>
+              {viewing && <AnnotatedDocument id={submission.id} title={submission.researchCode + " · " + submission.documentName}
+                url={storageService.getRawUrl(submission.id)} closed />}
+            </dialog>
+          </>}
           {submission.finalComment && (
             <div className="submission-card__final-comment">
               <span className="submission-card__comment-label">Comentario del evaluador</span>

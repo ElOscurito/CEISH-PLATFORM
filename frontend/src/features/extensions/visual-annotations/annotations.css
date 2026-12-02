@@ -106,3 +106,7 @@
   border-color: #13795b;
   background: #00ad7433;
 }
+.student-annotation-dialog[open] { display:flex; flex-direction:column; width:95vw; height:92vh; margin:auto; padding:0; background:white; color:#17283e; border:1px solid #657791; }
+.student-annotation-dialog::backdrop { background:#101820b3; }
+.student-annotation-dialog header { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:.65rem 1rem; }
+.student-annotation-dialog header button { background:#234a78; color:white; padding:.35rem .8rem; }

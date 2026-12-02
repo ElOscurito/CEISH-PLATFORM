@@ -77,12 +77,20 @@ class VisualAnnotationsController {
   }
 
   @Get()
-  @Roles("evaluator", "admin")
+  @Roles("evaluator", "admin", "student")
   async list(
     @Param("submission", ParseUUIDPipe) id: string,
     @CurrentUser() user: SessionUser,
   ) {
     await this.access(id, user);
+    if (user.role === "student") {
+      const review = await this.db.review.findUnique({
+        where: { submissionId: id },
+        select: { status: true },
+      });
+      if (review?.status !== "completed")
+        throw new ForbiddenException("La revisión sigue abierta");
+    }
     return notesFor(this.db, id);
   }
 
