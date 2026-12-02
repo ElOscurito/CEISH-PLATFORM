@@ -22,6 +22,34 @@
 .annotation-view select {
   padding: 0.35rem 0.55rem;
 }
+.annotation-view button {
+  color: #17283e;
+  background: #fff;
+  border: 1px solid #657791;
+  border-radius: 0.4rem;
+}
+.annotation-view button:not(:disabled):hover {
+  background: #e1eaf5;
+}
+.annotation-tools button[aria-pressed] {
+  color: #fff;
+  background: #234a78;
+  border-color: #234a78;
+}
+.annotation-tools button[aria-pressed]:not(:disabled):hover,
+.annotation-tools button[aria-pressed="true"] {
+  background: #163457;
+}
+.annotation-view button:disabled {
+  color: #4a5c71;
+  background: #e2e8f0;
+  border-color: #91a0b1;
+  cursor: default;
+}
+.annotation-view button:focus-visible {
+  outline: 2px solid #234a78;
+  outline-offset: 2px;
+}
 .annotation-workspace {
   display: flex;
   min-height: 0;
