@@ -75,6 +75,21 @@ export class StorageController {
     @Param("id") id: string,
     @CurrentUser() user: SessionUser,
   ) {
+    await this.accessDocument(id, user);
+    return { url: `/api/submission-documents/${id}/raw` };
+  }
+
+  @Get("submission-documents/:id/raw")
+  async getResearchDocumentRaw(
+    @Param("id") id: string,
+    @CurrentUser() user: SessionUser,
+    @Res() res: Response,
+  ) {
+    const doc = await this.accessDocument(id, user);
+    return this.sendDocument(doc.documentPath, doc.documentName, res);
+  }
+
+  private async accessDocument(id: string, user: SessionUser) {
     const doc = await this.submissionsService.getSubmissionDocument(id);
     if (!doc) throw new NotFoundException("Documento no encontrado");
 
@@ -88,8 +103,7 @@ export class StorageController {
         "No tienes permiso para consultar este documento",
       );
 
-    const url = await this.minioService.getPresignedUrl(doc.documentPath);
-    return { url };
+    return doc;
   }
 
   @Get("documents/:id")
@@ -111,8 +125,7 @@ export class StorageController {
     if (!sub || !sub.document_path)
       throw new NotFoundException("La entrega no tiene documento asociado");
 
-    const url = await this.minioService.getPresignedUrl(sub.document_path);
-    return { url };
+    return { url: `/api/documents/${submissionId}/raw` };
   }
 
   @Get("documents/:id/raw")
@@ -135,9 +148,16 @@ export class StorageController {
     if (!sub || !sub.document_path)
       throw new NotFoundException("La entrega no tiene documento asociado");
 
+    return this.sendDocument(
+      sub.document_path,
+      sub.document_name || "documento",
+      res,
+    );
+  }
+
+  private async sendDocument(path: string, filename: string, res: Response) {
     try {
-      const stream = await this.minioService.getObjectStream(sub.document_path);
-      const filename = sub.document_name || "documento";
+      const stream = await this.minioService.getObjectStream(path);
       const isDocx = filename.toLowerCase().endsWith(".docx");
       const isDoc = filename.toLowerCase().endsWith(".doc");
 
@@ -161,7 +181,9 @@ export class StorageController {
         res.setHeader("Content-Disposition", "inline");
       }
 
-      (stream as any).pipe(res);
+      stream.on("error", () => res.destroy());
+      res.setHeader("Cache-Control", "private, no-store");
+      stream.pipe(res);
     } catch {
       throw new NotFoundException(
         "El documento no existe en el almacenamiento",

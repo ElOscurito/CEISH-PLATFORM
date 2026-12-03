@@ -4,22 +4,23 @@ import { apiFetch } from '../../../services/http';
 
 interface Props {
   url: string;
+  onPages?: (pages: HTMLElement[]) => void;
 }
 
-export function DocxViewer({ url }: Props) {
-  return <DocumentPreview key={url} url={url} />;
+export function DocxViewer(props: Props) {
+  return <WordDocument key={props.url} {...props} />;
 }
 
-function DocumentPreview({ url }: Props) {
+function WordDocument({ url, onPages }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
   useEffect(() => {
     let active = true;
-
+    const host = document.createElement('div');
     if (containerRef.current) {
-        containerRef.current.innerHTML = '';
+        containerRef.current.replaceChildren(host);
     }
 
     const loadDoc = async () => {
@@ -31,7 +32,7 @@ function DocumentPreview({ url }: Props) {
         const blob = await res.blob();
         
         if (active && containerRef.current) {
-          await docx.renderAsync(blob, containerRef.current, undefined, {
+          await docx.renderAsync(blob, host, undefined, {
             className: 'docx-viewer-content',
             inWrapper: false,
             ignoreWidth: false,
@@ -41,7 +42,12 @@ function DocumentPreview({ url }: Props) {
             ignoreLastRenderedPageBreak: true,
             experimental: true,
           });
-          if (active) setLoading(false);
+          if (active) {
+            const pages = Array.from(host.querySelectorAll<HTMLElement>('section.docx-viewer-content'));
+            pages.forEach(page => { page.style.position = 'relative'; });
+            onPages?.(pages);
+            setLoading(false);
+          }
         }
       } catch (err) {
         console.error('Error rendering docx:', err);
@@ -57,7 +63,7 @@ function DocumentPreview({ url }: Props) {
     return () => {
       active = false;
     };
-  }, [url]);
+  }, [url, onPages]);
 
   return (
     <div className="docx-viewer-container" style={{ width: '100%', height: '100%', overflow: 'auto', background: '#e5e7eb', position: 'relative' }}>

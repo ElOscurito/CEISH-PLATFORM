@@ -1,3 +1,4 @@
+import { generateReport } from "../extensions/visual-annotations/report";
 import {
   bindStageForms,
   requireStageForms,
@@ -327,6 +328,7 @@ export class ReviewsService {
               comment: input.comment,
             },
           });
+          await generateReport(tx, input.submissionId);
           await tx.submission.update({
             where: { id: input.submissionId },
             data: {
