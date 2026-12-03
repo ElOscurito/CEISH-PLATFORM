@@ -1,3 +1,4 @@
+import { DynamicFormsModule } from "./modules/extensions/dynamic-forms/dynamic-forms.module";
 import { Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
 import { PrismaModule } from "./common/prisma/prisma.module";
@@ -33,6 +34,7 @@ import { ExternalResearchersModule } from "./modules/extensions/external-researc
     ReviewsModule,
     ConsultantsModule,
     ExternalResearchersModule,
+    DynamicFormsModule,
   ],
 })
 export class AppModule {}

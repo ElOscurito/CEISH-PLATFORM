@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { SubmissionFormsPanel } from '../../extensions/dynamic-forms/SubmissionFormsPanel';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useReview } from '../hooks/useReview';
 import { usePDFViewer } from '../../../features/evaluation/hooks/usePDFViewer';
@@ -68,7 +69,7 @@ function FinalizeModal({ onConfirm, onCancel }: FinalizeModalProps) {
           <button className="eval-btn eval-btn--outline" onClick={onCancel}>Cancelar</button>
           <button
             className="eval-btn eval-btn--primary"
-            disabled={!comment.trim() || grade === ''}
+            disabled={!comment.trim() || grade === '' || !Number.isFinite(Number(grade)) || Number(grade)<0 || Number(grade)>10}
             onClick={() => onConfirm(comment, parseFloat(grade))}
           >
             Confirmar y finalizar
@@ -90,6 +91,7 @@ export function ReviewPage() {
   const [showPickerModal, setShowPickerModal] = useState(false);
 
   const {
+    error, busy,
     review,
     currentStage,
     stageStats,
@@ -162,7 +164,7 @@ export function ReviewPage() {
     return (
       <div className="eval-loading">
         <div className="pdf-spinner" />
-        <span>Cargando revisión...</span>
+        <span role={error ? "alert" : "status"}>{error || "Cargando revisión..."}</span>
       </div>
     );
   }
@@ -234,13 +236,13 @@ export function ReviewPage() {
 
           {!isComplete && (
             <>
-              <button className="eval-btn eval-btn--ghost" onClick={handleSave}>Guardar</button>
+              <button className="eval-btn eval-btn--ghost" disabled={busy} onClick={() => void handleSave()}>Guardar</button>
               {isLastStage ? (
-                <button className="eval-btn eval-btn--primary" onClick={() => setShowFinalizeModal(true)}>
+                <button className="eval-btn eval-btn--primary" disabled={busy} onClick={() => setShowFinalizeModal(true)}>
                   Finalizar entrega
                 </button>
               ) : (
-                <button className="eval-btn eval-btn--primary" onClick={handleAdvance}>
+                <button className="eval-btn eval-btn--primary" disabled={busy} onClick={() => void handleAdvance()}>
                   Siguiente etapa
                   <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
                     <path d="M5 3l4 3.5L5 10" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
@@ -252,6 +254,7 @@ export function ReviewPage() {
         </div>
       </header>
 
+      {error && <p role="alert" className="dynamic-error">{error}</p>}
       {/* ── Two-panel body (reuses existing components) ── */}
       <div className="eval-body">
         <main className="eval-pdf-panel">
@@ -276,17 +279,18 @@ export function ReviewPage() {
             />
           )}
         </main>
-        <div style={{ width: '420px', display: 'flex', flexDirection: 'column', height: '100%', overflowY: 'auto', background: '#0a0d12' }}>
-          <CriteriaPanel
-            session={stageAsSession}
-            stats={stageStats}
-            activeCriterionId={activeCriterionId}
-            currentPdfPage={pdf.currentPage}
-            onActivateCriterion={setActiveCriterionId}
-            onStatusChange={isComplete ? () => {} : updateStatus}
-            onObservationChange={isComplete ? () => {} : updateObservation}
-            onPageRefChange={isComplete ? () => {} : updatePageRef}
-          />
+        <aside className="dynamic-review-panel">
+        {currentStage.criteria.length > 0 && <CriteriaPanel
+          session={stageAsSession}
+          stats={stageStats}
+          activeCriterionId={activeCriterionId}
+          currentPdfPage={pdf.currentPage}
+          onActivateCriterion={setActiveCriterionId}
+          onStatusChange={isComplete || busy ? () => {} : updateStatus}
+          onObservationChange={isComplete || busy ? () => {} : updateObservation}
+          onPageRefChange={isComplete || busy ? () => {} : updatePageRef}
+        />}
+        <SubmissionFormsPanel key={`${submissionId}-${currentStage.id}`} submissionId={submissionId}/>
           {consultations.length > 0 && (
             <div style={{ padding: '0 16px 20px 16px' }}>
               <ConsultationMergePanel
@@ -297,7 +301,7 @@ export function ReviewPage() {
               />
             </div>
           )}
-        </div>
+        </aside>
       </div>
 
       <ConsultantPickerModal
@@ -312,8 +316,7 @@ export function ReviewPage() {
       {showFinalizeModal && (
         <FinalizeModal
           onConfirm={async (comment, grade) => {
-            await handleComplete(comment, grade);
-            setShowFinalizeModal(false);
+            if(await handleComplete(comment, grade)) setShowFinalizeModal(false);
           }}
           onCancel={() => setShowFinalizeModal(false)}
         />

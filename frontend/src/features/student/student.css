@@ -310,3 +310,7 @@
   .annex2-timeline__scale small { font-size: 8px; }
   .annex2-row__track { min-height: 40px; }
 }
+
+.research-upload-modal { max-height: calc(100dvh - 48px); }
+.research-upload-modal .modal__body { min-height: 0; overflow-y: auto; }
+.research-upload-modal .modal__header, .research-upload-modal .modal__footer { flex-shrink: 0; }
