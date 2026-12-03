@@ -42,6 +42,10 @@ interface SubmissionDTO {
   classification_status: StudentSubmission['classificationStatus'];
   risk_level: StudentSubmission['riskLevel'] | null;
   classified_at: string | null;
+  project_type_id: string | null;
+  project_type_name: string | null;
+  review_template_id: string | null;
+  review_template_version: number | null;
   qualification_id: string | null;
   qualification_status: StudentSubmission['qualificationStatus'] | null;
   qualification_cycle: number | null;
@@ -110,6 +114,10 @@ function mapSubmission(d: SubmissionDTO): StudentSubmission {
     classificationStatus: d.classification_status,
     riskLevel: d.risk_level ?? undefined,
     classifiedAt: d.classified_at ?? undefined,
+    projectTypeId: d.project_type_id ?? undefined,
+    projectTypeName: d.project_type_name ?? undefined,
+    reviewTemplateId: d.review_template_id ?? undefined,
+    reviewTemplateVersion: d.review_template_version ?? undefined,
     qualificationId: d.qualification_id ?? undefined,
     qualificationStatus: d.qualification_status ?? undefined,
     qualificationCycle: d.qualification_cycle ?? undefined,
@@ -208,6 +216,7 @@ export const platformService = {
 
   async createSubmission(
     studentId: string,
+    projectTypeId: string,
     title: string,
     comment: string,
     documents: Array<{
@@ -218,7 +227,7 @@ export const platformService = {
     }>,
   ): Promise<StudentSubmission> {
     const data = await apiSend<SubmissionDTO>('POST', '/api/submissions', {
-      studentId, title, comment, documents,
+      studentId, projectTypeId, title, comment, documents,
     });
     return mapSubmission(data);
   },
@@ -226,6 +235,7 @@ export const platformService = {
   async updateSubmission(
     id: string,
     patch: {
+      projectTypeId?: string;
       title?: string;
       comment?: string;
       documents?: Array<{
@@ -237,6 +247,7 @@ export const platformService = {
     },
   ): Promise<StudentSubmission> {
     const data = await apiSend<SubmissionDTO>('PATCH', `/api/submissions/${id}`, {
+      projectTypeId: patch.projectTypeId,
       title: patch.title,
       comment: patch.comment,
       documents: patch.documents,

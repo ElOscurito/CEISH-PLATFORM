@@ -24,6 +24,8 @@ export class AdminService {
     const submissions = await this.prisma.submission.findMany({
       include: {
         student: true,
+        projectType: true,
+        reviewTemplate: true,
         stratifications: {
           where: { roundNumber: 1 },
           include: { stratifier: true },
@@ -70,6 +72,9 @@ export class AdminService {
         submitted_at: s.submittedAt,
         researcher_name: s.student.name,
         researcher_email: s.student.email,
+        project_type_id: s.projectTypeId ?? null,
+        project_type_name: s.projectType?.name ?? null,
+        review_template_version: s.reviewTemplate?.version ?? null,
         classification_status: s.classificationStatus,
         risk_level: s.riskLevel,
         stratifier_id: firstStrat?.stratifierId ?? null,

@@ -246,3 +246,11 @@ export const ANNEX_12_CRITERIA: Array<
 > = ANNEX_12_SECTIONS.flatMap((s) =>
   s.criteria.map((c) => ({ ...c, component: s.component })),
 );
+
+export const ANNEX_12_CRITERIA_BY_ID = new Map(
+  ANNEX_12_CRITERIA.map((criterion) => [criterion.id, criterion]),
+);
+
+export function isOfficialAnnex12Criterion(id: string): boolean {
+  return ANNEX_12_CRITERIA_BY_ID.has(id);
+}

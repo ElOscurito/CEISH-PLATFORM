@@ -29,13 +29,13 @@ export function SubmissionPage() {
     });
   }, [currentUser.id]);
 
-  const handleConfirm = async (files: File[], title: string, comment: string) => {
+  const handleConfirm = async (files: File[], title: string, comment: string, projectTypeId: string) => {
     try {
       if (modalMode === 'create') {
-        const sub = await submissionsService.createWithDocuments(currentUser.id, title, files, comment);
+        const sub = await submissionsService.createWithDocuments(currentUser.id, projectTypeId, title, files, comment);
         setSubmissions((current) => [sub, ...current]);
       } else if (modalMode === 'edit' && editingSubmission) {
-        const sub = await submissionsService.updateWithDocuments(editingSubmission.id, title, files, comment);
+        const sub = await submissionsService.updateWithDocuments(editingSubmission.id, title, files, comment, projectTypeId);
         setSubmissions((current) => current.map((item) => item.id === sub.id ? sub : item));
       }
       setModalMode(null);
@@ -128,6 +128,7 @@ export function SubmissionPage() {
           mode={modalMode}
           initialTitle={editingSubmission?.title}
           initialComment={editingSubmission?.comment}
+          initialProjectTypeId={editingSubmission?.projectTypeId}
           onConfirm={handleConfirm}
           onCancel={() => setModalMode(null)}
         />

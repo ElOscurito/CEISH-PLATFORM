@@ -1,6 +1,6 @@
 import { apiGet, apiRequest } from './http';
 import { storageService } from './storage';
-import type { Annex12ChecklistItem } from '../shared/annex12';
+import type { Annex12ChecklistItem, Annex12SectionDefinition } from '../shared/annex12';
 
 export type RegistrationStatus = 'pending' | 'approved' | 'rejected';
 export type ResearcherType = 'internal' | 'external';
@@ -53,6 +53,10 @@ export interface StratificationTask {
   document_name: string;
   researcher_name: string;
   researcher_email: string;
+  project_type_id: string | null;
+  project_type_name: string | null;
+  project_type_code: string | null;
+  review_template_version: number | null;
   classification_status: string;
   final_risk_level: RiskLevel | null;
   documents: WorkflowDocument[];
@@ -91,6 +95,16 @@ export interface QualificationTask {
   correction_document_name: string | null;
   correction_submitted_at: string | null;
   updated_at: string;
+  project_type_id: string | null;
+  project_type_name: string | null;
+  review_template_id: string | null;
+  review_template_version: number | null;
+  checklist_sections: Annex12SectionDefinition[];
+  required_annexes: Array<{
+    annexNumber: number;
+    stage: 'qualification' | 'closure';
+    isRequired: boolean;
+  }>;
   annexes: QualificationAnnex[];
 }
 
@@ -111,6 +125,9 @@ export interface AdminResearchItem {
   submitted_at: string;
   researcher_name: string;
   researcher_email: string;
+  project_type_id: string | null;
+  project_type_name: string | null;
+  review_template_version: number | null;
   classification_status: string;
   risk_level: RiskLevel | null;
   stratifier_id: string | null;

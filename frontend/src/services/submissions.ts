@@ -22,6 +22,7 @@ export const submissionsService = {
   /** Sube el conjunto documental y crea la investigación. */
   async createWithDocuments(
     studentId: string,
+    projectTypeId: string,
     title: string,
     files: File[],
     comment: string,
@@ -33,7 +34,7 @@ export const submissionsService = {
       mimeType: document.mimeType,
       sizeBytes: document.size,
     }));
-    return platformService.createSubmission(studentId, title, comment, documents);
+    return platformService.createSubmission(studentId, projectTypeId, title, comment, documents);
   },
 
   /** Reemplaza el conjunto documental de una investigación aún no revisada. */
@@ -42,6 +43,7 @@ export const submissionsService = {
     title: string,
     files: File[],
     comment: string,
+    projectTypeId?: string,
   ): Promise<StudentSubmission> {
     const uploaded = await Promise.all(files.map((file) => storageService.uploadDocument(file)));
     const documents = uploaded.map((document) => ({
@@ -50,7 +52,11 @@ export const submissionsService = {
       mimeType: document.mimeType,
       sizeBytes: document.size,
     }));
-    return platformService.updateSubmission(id, { title, comment, documents });
+    return platformService.updateSubmission(id, { projectTypeId, title, comment, documents });
+  },
+
+  updateProjectType(id: string, projectTypeId: string): Promise<StudentSubmission> {
+    return platformService.updateSubmission(id, { projectTypeId });
   },
 
   /** Solo actualiza el comentario, sin tocar el documento. */

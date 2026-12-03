@@ -18,8 +18,10 @@ const STATUS_LABEL = {
 type Decision = 'approved' | 'corrections-required' | 'cancelled';
 type DraftChecklistItem = Annex12ChecklistItem;
 
-function createDraftChecklist(): DraftChecklistItem[] {
-  return ANNEX_12_SECTIONS.flatMap((section) => section.criteria.map((criterion) => ({
+function createDraftChecklist(
+  sections: typeof ANNEX_12_SECTIONS = ANNEX_12_SECTIONS,
+): DraftChecklistItem[] {
+  return sections.flatMap((section) => section.criteria.map((criterion) => ({
     ...criterion,
     component: section.component,
     result: 'does-not-comply',
@@ -35,9 +37,10 @@ function annexDecisionLabel(decision: string | null): string {
 }
 
 function QualificationCard({ task, onChanged }: { task: QualificationTask; onChanged: () => Promise<void> }) {
+  const sections = task.checklist_sections?.length ? task.checklist_sections : ANNEX_12_SECTIONS;
   const [decision, setDecision] = useState<Decision | null>(null);
   const [observations, setObservations] = useState('');
-  const [checklist, setChecklist] = useState<DraftChecklistItem[]>(createDraftChecklist);
+  const [checklist, setChecklist] = useState<DraftChecklistItem[]>(() => createDraftChecklist(sections));
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const reviewable = task.status === 'pending-review' || task.status === 'resubmitted';
@@ -75,7 +78,7 @@ function QualificationCard({ task, onChanged }: { task: QualificationTask; onCha
       setMessage(result.message);
       setDecision(null);
       setObservations('');
-      setChecklist(createDraftChecklist());
+      setChecklist(createDraftChecklist(sections));
       await onChanged();
     } catch (cause) {
       setMessage((cause as Error).message);
@@ -117,6 +120,10 @@ function QualificationCard({ task, onChanged }: { task: QualificationTask; onCha
           <span className="qualification-card__cycle">Ciclo {task.current_cycle}</span>
           <h2>{task.document_name}</h2>
           <p>{task.researcher_name} · {task.researcher_email}</p>
+          <p>
+            Tipo: {task.project_type_name ?? 'Sin clasificar'}
+            {task.review_template_version ? ` · Plantilla v${task.review_template_version}` : ''}
+          </p>
         </div>
         <span className={`badge ${task.status === 'approved' ? 'badge--success' : closed ? 'badge--neutral' : 'badge--warning'}`}>
           {STATUS_LABEL[task.status]}
@@ -146,8 +153,17 @@ function QualificationCard({ task, onChanged }: { task: QualificationTask; onCha
             <small>{compliantCriteria} de {checklist.length} criterios cumplen</small>
           </div>
 
+          {(task.required_annexes ?? []).some((annex) => annex.isRequired && ![11, 12, 13].includes(annex.annexNumber)) && (
+            <p className="qualification-card__notice">
+              Anexos obligatorios para esta decisión: {(task.required_annexes ?? [])
+                .filter((annex) => annex.isRequired && ![11, 12, 13].includes(annex.annexNumber))
+                .map((annex) => `Anexo ${annex.annexNumber}`)
+                .join(', ')}
+            </p>
+          )}
+
           <div className="annex-12-checklist">
-            {ANNEX_12_SECTIONS.map((section) => (
+            {sections.map((section) => (
               <section className="annex-12-section" key={section.component}>
                 <h3>
                   <span>{section.component}</span>

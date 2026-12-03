@@ -74,6 +74,9 @@ export function SubmissionCard({ submission, onView, onEdit, onDelete, onSubmitC
         <div className="submission-card__info">
           <span className="submission-card__code">{submission.researchCode}</span>
           <p className="submission-card__filename">{submission.title}</p>
+          {submission.projectTypeName && (
+            <p className="submission-card__date">Tipo: {submission.projectTypeName}</p>
+          )}
           <p className="submission-card__date">Enviado el {formatDateTime(submission.submittedAt)}</p>
         </div>
         <span className={`badge ${status.cls}`}>{status.label}</span>

@@ -386,17 +386,28 @@ export class AnnexDocumentService {
     const checklist = Array.isArray(annex.data.checklist)
       ? annex.data.checklist
       : [];
+    const includedCriteria = new Set<string>();
     for (const rawItem of checklist) {
       if (!rawItem || typeof rawItem !== "object") continue;
       const item = rawItem as Record<string, unknown>;
       const id = val(item, "id");
       const anchor = ANNEX_12_TEMPLATE_ANCHORS[id];
       if (!anchor) continue;
+      includedCriteria.add(id);
       const detail = val(item, "observations");
       next = fillLastTableCell(
         next,
         anchor,
         `${checklistResultLabel(item.result)}${detail ? ` — ${detail}` : ""}`,
+        ANNEX_12_TEMPLATE_OCCURRENCES[id] ?? 1,
+      );
+    }
+    for (const [id, anchor] of Object.entries(ANNEX_12_TEMPLATE_ANCHORS)) {
+      if (includedCriteria.has(id)) continue;
+      next = fillLastTableCell(
+        next,
+        anchor,
+        "NO APLICA",
         ANNEX_12_TEMPLATE_OCCURRENCES[id] ?? 1,
       );
     }

@@ -66,6 +66,55 @@ model ResearcherProfile {
   @@map("researcher_profiles")
 }
 
+model ProjectType {
+  id             String           @id @default(uuid()) @db.Uuid
+  code           String           @unique @db.VarChar(40)
+  name           String           @db.VarChar(120)
+  description    String           @default("") @db.Text
+  isActive       Boolean          @default(true) @map("is_active")
+  sortOrder      Int              @default(0) @map("sort_order") @db.SmallInt
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime         @default(now()) @map("updated_at") @db.Timestamptz
+  reviewTemplates ReviewTemplate[]
+  submissions    Submission[]
+
+  @@index([isActive, sortOrder], map: "idx_project_types_active")
+  @@map("project_types")
+}
+
+model ReviewTemplate {
+  id              String                            @id @default(uuid()) @db.Uuid
+  projectTypeId   String                            @map("project_type_id") @db.Uuid
+  projectType     ProjectType                       @relation(fields: [projectTypeId], references: [id], onDelete: Restrict)
+  name            String                            @db.VarChar(160)
+  version         Int
+  status          String                            @default("draft") @db.VarChar(20)
+  checklistSchema Json                              @default("[]") @map("checklist_schema")
+  createdBy       String?                           @map("created_by") @db.Uuid
+  createdAt       DateTime                          @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime                          @default(now()) @map("updated_at") @db.Timestamptz
+  publishedAt     DateTime?                         @map("published_at") @db.Timestamptz
+  requirements    ReviewTemplateAnnexRequirement[]
+  submissions     Submission[]
+
+  @@unique([projectTypeId, version], map: "review_templates_version_unique")
+  @@index([projectTypeId, status, version(sort: Desc)], map: "idx_review_templates_project_type")
+  @@map("review_templates")
+}
+
+model ReviewTemplateAnnexRequirement {
+  id          String         @id @default(uuid()) @db.Uuid
+  templateId  String         @map("template_id") @db.Uuid
+  template    ReviewTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  annexNumber Int            @map("annex_number") @db.SmallInt
+  stage       String         @default("qualification") @db.VarChar(20)
+  isRequired  Boolean        @default(true) @map("is_required")
+
+  @@unique([templateId, annexNumber], map: "review_template_annex_unique")
+  @@index([templateId], map: "idx_review_template_annex_template")
+  @@map("review_template_annex_requirements")
+}
+
 model Submission {
   id                    String                     @id @default(uuid()) @db.Uuid
   studentId             String                     @map("student_id") @db.Uuid
@@ -83,6 +132,10 @@ model Submission {
   classificationStatus  String                     @default("awaiting-assignment") @map("classification_status") @db.VarChar(30)
   riskLevel             String?                    @map("risk_level") @db.VarChar(30)
   classifiedAt          DateTime?                  @map("classified_at") @db.Timestamptz
+  projectTypeId         String?                    @map("project_type_id") @db.Uuid
+  projectType           ProjectType?               @relation(fields: [projectTypeId], references: [id], onDelete: Restrict)
+  reviewTemplateId      String?                    @map("review_template_id") @db.Uuid
+  reviewTemplate        ReviewTemplate?            @relation(fields: [reviewTemplateId], references: [id], onDelete: Restrict)
   documents             SubmissionDocument[]
   stratifications       StratificationAssignment[]
   annexes               ResearchAnnex[]
@@ -91,6 +144,8 @@ model Submission {
 
   @@index([studentId], map: "idx_submissions_student")
   @@index([status], map: "idx_submissions_status")
+  @@index([projectTypeId], map: "idx_submissions_project_type")
+  @@index([reviewTemplateId], map: "idx_submissions_review_template")
   @@map("submissions")
 }
 

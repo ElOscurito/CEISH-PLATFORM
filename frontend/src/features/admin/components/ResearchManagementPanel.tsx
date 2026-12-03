@@ -102,6 +102,10 @@ export function ResearchRow({
         <div>
           <h2>{research.document_name}</h2>
           <p>{research.researcher_name} · {research.researcher_email}</p>
+          <p>
+            Tipo: {research.project_type_name ?? 'Histórico sin tipo'}
+            {research.review_template_version ? ` · Plantilla v${research.review_template_version}` : ''}
+          </p>
         </div>
         <span className={`badge ${research.classification_status === 'cancelled' ? 'badge--neutral' : 'badge--info'}`}>
           {STATUS_LABEL[research.classification_status] ?? research.classification_status}
@@ -209,6 +213,7 @@ export function ResearchFolderCard({ research }: { research: AdminResearchItem }
       <span className="research-folder-card__status">{status}</span>
       <h2>{research.document_name}</h2>
       <p>{research.researcher_name}</p>
+      <p>{research.project_type_name ?? 'Histórico sin tipo'}</p>
       <div className="research-folder-card__meta"><span>{phase}</span><span>{research.annexes.length} documentos</span></div>
       <span className="research-folder-card__open">Abrir expediente <b>→</b></span>
     </Link>

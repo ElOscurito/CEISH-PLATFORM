@@ -10,9 +10,11 @@ import { PrismaService } from "../../common/prisma/prisma.service";
 import { AnnexDocumentService } from "../../common/annexes/annex-document.service";
 import { MinioService } from "../../common/minio/minio.service";
 import {
-  ANNEX_12_CRITERIA,
+  ANNEX_12_SECTIONS,
   Annex12ChecklistItem,
+  Annex12CriterionDefinition,
   Annex12CriterionResult,
+  Annex12SectionDefinition,
 } from "../../common/annexes/annex12.constants";
 
 export type QualificationReviewDecision =
@@ -38,22 +40,59 @@ export class QualificationsService {
     private readonly minioService: MinioService,
   ) {}
 
+  private templateSections(
+    checklistSchema: unknown,
+  ): Annex12SectionDefinition[] | null {
+    if (!Array.isArray(checklistSchema) || checklistSchema.length === 0) {
+      return null;
+    }
+
+    const sections: Annex12SectionDefinition[] = [];
+    for (const rawSection of checklistSchema) {
+      if (!rawSection || typeof rawSection !== "object") return null;
+      const section = rawSection as Record<string, unknown>;
+      const component = String(section.component ?? "").trim();
+      if (!component || !Array.isArray(section.criteria)) return null;
+      const criteria: Annex12CriterionDefinition[] = [];
+      for (const rawCriterion of section.criteria) {
+        if (!rawCriterion || typeof rawCriterion !== "object") return null;
+        const criterion = rawCriterion as Record<string, unknown>;
+        const id = String(criterion.id ?? "").trim();
+        const characteristic = String(criterion.characteristic ?? "").trim();
+        if (!id || !characteristic) return null;
+        criteria.push({ id, characteristic });
+      }
+      if (criteria.length === 0) return null;
+      sections.push({ component, criteria });
+    }
+    return sections;
+  }
+
+  private criteriaFromSections(
+    sections: Annex12SectionDefinition[],
+  ): Array<Annex12CriterionDefinition & { component: string }> {
+    return sections.flatMap((section) =>
+      section.criteria.map((criterion) => ({
+        ...criterion,
+        component: section.component,
+      })),
+    );
+  }
+
   private normalizeChecklist(
     input: QualificationReviewInput["checklist"],
+    definitions: Array<Annex12CriterionDefinition & { component: string }>,
   ): Annex12ChecklistItem[] | null {
     const allowedResults = new Set<Annex12CriterionResult>([
       "complies",
       "does-not-comply",
     ]);
     const byId = new Map(input.map((item) => [item.id, item]));
-    if (
-      byId.size !== ANNEX_12_CRITERIA.length ||
-      input.length !== ANNEX_12_CRITERIA.length
-    )
+    if (byId.size !== definitions.length || input.length !== definitions.length)
       return null;
 
     const normalized: Annex12ChecklistItem[] = [];
-    for (const definition of ANNEX_12_CRITERIA) {
+    for (const definition of definitions) {
       const item = byId.get(definition.id);
       if (!item || !allowedResults.has(item.result)) return null;
       normalized.push({
@@ -130,6 +169,8 @@ export class QualificationsService {
         submission: {
           include: {
             student: true,
+            projectType: true,
+            reviewTemplate: { include: { requirements: true } },
             annexes: {
               where: {
                 annexNumber: { in: [11, 12, 13] },
@@ -181,6 +222,20 @@ export class QualificationsService {
         correction_due_at: currentCycle?.correctionDueAt ?? null,
         correction_document_name: currentCycle?.correctionDocumentName ?? null,
         correction_submitted_at: currentCycle?.correctionSubmittedAt ?? null,
+        project_type_id: qc.submission.projectTypeId ?? null,
+        project_type_name: qc.submission.projectType?.name ?? null,
+        review_template_id: qc.submission.reviewTemplateId ?? null,
+        review_template_version: qc.submission.reviewTemplate?.version ?? null,
+        checklist_sections:
+          this.templateSections(
+            qc.submission.reviewTemplate?.checklistSchema,
+          ) ?? ANNEX_12_SECTIONS,
+        required_annexes:
+          qc.submission.reviewTemplate?.requirements.map((requirement) => ({
+            annexNumber: requirement.annexNumber,
+            stage: requirement.stage,
+            isRequired: requirement.isRequired,
+          })) ?? [],
         annexes,
       };
     });
@@ -191,7 +246,23 @@ export class QualificationsService {
     qualifierId: string,
     input: QualificationReviewInput,
   ) {
-    const checklist = this.normalizeChecklist(input.checklist);
+    const preview = await this.prisma.qualificationCase.findUnique({
+      where: { id: qualificationId },
+      select: {
+        submission: {
+          select: {
+            reviewTemplate: { select: { checklistSchema: true } },
+          },
+        },
+      },
+    });
+    const sections =
+      this.templateSections(preview?.submission.reviewTemplate?.checklistSchema) ??
+      ANNEX_12_SECTIONS;
+    const checklist = this.normalizeChecklist(
+      input.checklist,
+      this.criteriaFromSections(sections),
+    );
     if (!checklist) {
       throw new BadRequestException(
         "Completa todos los criterios del checklist",
@@ -224,6 +295,8 @@ export class QualificationsService {
           submission: {
             include: {
               student: { include: { researcherProfile: true } },
+              projectType: true,
+              reviewTemplate: { include: { requirements: true } },
             },
           },
           cycles: true,
@@ -252,6 +325,34 @@ export class QualificationsService {
       );
       if (!currentCycle)
         throw new NotFoundException("Ciclo de calificación no encontrado");
+
+      if (input.decision !== "corrections-required") {
+        const requiredStage =
+          input.decision === "cancelled" ? "closure" : "qualification";
+        const requiredAnnexes = (
+          qc.submission.reviewTemplate?.requirements ?? []
+        ).filter(
+          (requirement) =>
+            requirement.isRequired &&
+            requirement.stage === requiredStage &&
+            ![11, 12, 13].includes(requirement.annexNumber),
+        );
+        for (const requirement of requiredAnnexes) {
+          const annex = await tx.researchAnnex.findFirst({
+            where: {
+              submissionId: qc.submissionId,
+              annexNumber: requirement.annexNumber,
+              status: "completed",
+            },
+            select: { id: true },
+          });
+          if (!annex) {
+            throw new BadRequestException(
+              `La investigación requiere el Anexo ${requirement.annexNumber} completado antes de esta decisión`,
+            );
+          }
+        }
+      }
 
       let annexCycleId = currentCycle.id;
       let annexCycleNumber = qc.currentCycle;
@@ -348,8 +449,13 @@ export class QualificationsService {
         hasObservations,
         generalObservations: observations,
         checklist,
+        checklistSections: sections,
         affiliation,
-        researchType: "Investigación sin riesgo",
+        researchType:
+          qc.submission.projectType?.name ?? "Investigación sin riesgo",
+        projectTypeCode: qc.submission.projectType?.code ?? null,
+        reviewTemplateId: qc.submission.reviewTemplateId ?? null,
+        reviewTemplateVersion: qc.submission.reviewTemplate?.version ?? null,
         receivedAt: qc.submission.submittedAt.toISOString(),
         reviewedAt: now.toISOString(),
       };

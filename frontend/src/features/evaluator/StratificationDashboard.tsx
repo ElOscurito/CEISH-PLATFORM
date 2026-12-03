@@ -232,7 +232,8 @@ function ConflictForm({ task, onSaved }: { task: StratificationTask; onSaved: ()
 
 function Annex27Form({ task, onSaved }: { task: StratificationTask; onSaved: () => Promise<void> }) {
   const saved = task.annex_27_data;
-  const [researchType, setResearchType] = useState(saved?.researchType ?? 'Investigación sin riesgo');
+  const projectTypeName = task.project_type_name ?? '';
+  const [researchType, setResearchType] = useState(saved?.researchType || projectTypeName || 'Investigación sin riesgo');
   const [location, setLocation] = useState(saved?.location ?? '');
   const [responsibleInstitutions, setResponsibleInstitutions] = useState(saved?.responsibleInstitutions ?? '');
   const [principalInvestigatorId, setPrincipalInvestigatorId] = useState(saved?.principalInvestigatorId ?? '');
@@ -254,7 +255,7 @@ function Annex27Form({ task, onSaved }: { task: StratificationTask; onSaved: () 
       return;
     }
     const payload: Annex27Payload = {
-      researchType: researchType.trim(),
+      researchType: (projectTypeName || researchType).trim(),
       location: location.trim(),
       responsibleInstitutions: responsibleInstitutions.trim(),
       principalInvestigatorId: principalInvestigatorId.trim(),
@@ -286,7 +287,12 @@ function Annex27Form({ task, onSaved }: { task: StratificationTask; onSaved: () 
       <div className="annex-form__grid">
         <label className="annex-form__field">
           <span>Tipo de investigación</span>
-          <input value={researchType} onChange={(event) => setResearchType(event.target.value)} required />
+          <input
+            value={projectTypeName || researchType}
+            onChange={(event) => setResearchType(event.target.value)}
+            readOnly={!!projectTypeName}
+            required
+          />
         </label>
         <label className="annex-form__field">
           <span>Lugar donde se efectuará</span>
@@ -395,6 +401,10 @@ function StratificationCard({ task, onSaved }: { task: StratificationTask; onSav
           <span className="stratification-card__round">{task.research_code} · Estratificador asignado</span>
           <h2>{task.title}</h2>
           <p>{task.researcher_name} · {task.researcher_email}</p>
+          <p>
+            Tipo: {task.project_type_name ?? 'Sin clasificar'}
+            {task.review_template_version ? ` · Plantilla v${task.review_template_version}` : ''}
+          </p>
         </div>
         <span className={`badge ${classified ? 'badge--success' : cancelled ? 'badge--danger' : 'badge--warning'}`}>
           {classified ? 'Sin riesgo' : cancelled ? 'Cancelada' : task.has_conflict === false ? 'Anexo 27 pendiente' : 'Anexo 23 pendiente'}

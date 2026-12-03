@@ -12,6 +12,7 @@ import { AdminDashboard } from '../../features/admin/AdminDashboard';
 import { RegistrationRequestsPanel } from '../../features/admin/components/RegistrationRequestsPanel';
 import { ResearchManagementPanel } from '../../features/admin/components/ResearchManagementPanel';
 import { ResearchDetailPage } from '../../features/admin/components/ResearchDetailPage';
+import { ReviewTemplatesPage } from '../../features/admin/ReviewTemplatesPage';
 import { StratificationDashboard } from '../../features/evaluator/StratificationDashboard';
 import { QualificationDashboard } from '../../features/evaluator/QualificationDashboard';
 
@@ -57,6 +58,7 @@ export function AppRouter() {
           <Route path="/admin/solicitudes" element={<RequireRole role="admin"><RegistrationRequestsPanel /></RequireRole>} />
           <Route path="/admin/investigaciones" element={<RequireRole role="admin"><ResearchManagementPanel /></RequireRole>} />
           <Route path="/admin/investigaciones/:submissionId" element={<RequireRole role="admin"><ResearchDetailPage /></RequireRole>} />
+          <Route path="/admin/plantillas" element={<RequireRole role="admin"><ReviewTemplatesPage /></RequireRole>} />
         </Route>
 
         {/* Root redirect */}

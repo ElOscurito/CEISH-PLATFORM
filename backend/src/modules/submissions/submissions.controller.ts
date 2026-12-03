@@ -20,6 +20,7 @@ import { CurrentUser, Roles } from "../../common/decorators";
 import type { SessionUser } from "../../common/auth/session.util";
 
 class CreateSubmissionBodyDto {
+  projectTypeId!: string;
   title!: string;
   comment?: string;
   documents!: Array<{
@@ -74,8 +75,14 @@ export class SubmissionsController {
         "El título y al menos un documento Word válido son requeridos",
       );
     }
+    if (!body.projectTypeId) {
+      throw new BadRequestException(
+        "Selecciona el tipo de investigación antes de enviar",
+      );
+    }
     return this.submissionsService.createSubmission({
       studentId: user.id,
+      projectTypeId: body.projectTypeId,
       title: body.title,
       comment: body.comment,
       documents: body.documents,

@@ -61,6 +61,69 @@ CREATE TABLE researcher_profiles (
 );
 
 -- ----------------------------------------------------------------------------
+-- project_types
+-- Catálogo de tipos de investigación gestionado por administración.
+-- ----------------------------------------------------------------------------
+CREATE TABLE project_types (
+  id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  code        VARCHAR(40) NOT NULL UNIQUE,
+  name        VARCHAR(120) NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  is_active   BOOLEAN NOT NULL DEFAULT TRUE,
+  sort_order  SMALLINT NOT NULL DEFAULT 0,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX idx_project_types_active
+  ON project_types(is_active, sort_order);
+
+-- ----------------------------------------------------------------------------
+-- review_templates
+-- Versiones inmutables de la plantilla de revisión por tipo de proyecto.
+-- ----------------------------------------------------------------------------
+CREATE TABLE review_templates (
+  id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  project_type_id  UUID NOT NULL REFERENCES project_types(id) ON DELETE RESTRICT,
+  name             VARCHAR(160) NOT NULL,
+  version          INTEGER NOT NULL CHECK (version >= 1),
+  status           VARCHAR(20) NOT NULL DEFAULT 'draft'
+                     CHECK (status IN ('draft', 'published', 'archived')),
+  checklist_schema JSONB NOT NULL DEFAULT '[]'::jsonb,
+  created_by       UUID REFERENCES users(id),
+  created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  published_at     TIMESTAMPTZ,
+
+  CONSTRAINT review_templates_version_unique UNIQUE (project_type_id, version)
+);
+
+CREATE INDEX idx_review_templates_project_type
+  ON review_templates(project_type_id, status, version DESC);
+CREATE UNIQUE INDEX idx_review_templates_one_published
+  ON review_templates(project_type_id)
+  WHERE status = 'published';
+
+-- ----------------------------------------------------------------------------
+-- review_template_annex_requirements
+-- Anexos obligatorios por versión de plantilla y etapa del flujo.
+-- ----------------------------------------------------------------------------
+CREATE TABLE review_template_annex_requirements (
+  id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  template_id  UUID NOT NULL REFERENCES review_templates(id) ON DELETE CASCADE,
+  annex_number SMALLINT NOT NULL
+                 CHECK (annex_number IN (11, 12, 13, 23, 27)),
+  stage        VARCHAR(20) NOT NULL DEFAULT 'qualification'
+                 CHECK (stage IN ('qualification', 'closure')),
+  is_required  BOOLEAN NOT NULL DEFAULT TRUE,
+
+  CONSTRAINT review_template_annex_unique UNIQUE (template_id, annex_number)
+);
+
+CREATE INDEX idx_review_template_annex_template
+  ON review_template_annex_requirements(template_id);
+
+-- ----------------------------------------------------------------------------
 -- submissions  (entrega de documentos)
 -- ----------------------------------------------------------------------------
 CREATE TABLE submissions (
@@ -84,11 +147,15 @@ CREATE TABLE submissions (
                   )),
   risk_level VARCHAR(30)
                   CHECK (risk_level IN ('no-risk', 'minimal-risk', 'greater-than-minimal')),
-  classified_at TIMESTAMPTZ
+  classified_at TIMESTAMPTZ,
+  project_type_id UUID REFERENCES project_types(id) ON DELETE RESTRICT,
+  review_template_id UUID REFERENCES review_templates(id) ON DELETE RESTRICT
 );
 
 CREATE INDEX idx_submissions_student ON submissions(student_id);
 CREATE INDEX idx_submissions_status  ON submissions(status);
+CREATE INDEX idx_submissions_project_type ON submissions(project_type_id);
+CREATE INDEX idx_submissions_review_template ON submissions(review_template_id);
 
 -- ----------------------------------------------------------------------------
 -- submission_documents

@@ -10,6 +10,7 @@ import { PrismaService } from "../../common/prisma/prisma.service";
 
 export interface CreateSubmissionDto {
   studentId: string;
+  projectTypeId: string;
   title: string;
   comment?: string;
   documents: Array<{
@@ -21,6 +22,7 @@ export interface CreateSubmissionDto {
 }
 
 export interface UpdateSubmissionDto {
+  projectTypeId?: string;
   title?: string;
   comment?: string;
   documents?: Array<{
@@ -61,6 +63,10 @@ export class SubmissionsService {
       classification_status: sub.classificationStatus,
       risk_level: sub.riskLevel,
       classified_at: sub.classifiedAt,
+      project_type_id: sub.projectTypeId ?? null,
+      project_type_name: sub.projectType?.name ?? null,
+      review_template_id: sub.reviewTemplateId ?? null,
+      review_template_version: sub.reviewTemplate?.version ?? null,
       qualification_id: sub.qualificationCase?.id ?? null,
       qualification_status: sub.qualificationCase?.status ?? null,
       qualification_cycle: sub.qualificationCase?.currentCycle ?? null,
@@ -84,6 +90,8 @@ export class SubmissionsService {
       include: {
         student: true,
         documents: { orderBy: [{ uploadedAt: "asc" }, { id: "asc" }] },
+        projectType: true,
+        reviewTemplate: true,
         qualificationCase: { include: { cycles: true } },
         annexes: { where: { annexNumber: 11, status: { not: "voided" } } },
       },
@@ -99,6 +107,8 @@ export class SubmissionsService {
         include: {
           student: true,
           documents: { orderBy: [{ uploadedAt: "asc" }, { id: "asc" }] },
+          projectType: true,
+          reviewTemplate: true,
           qualificationCase: { include: { cycles: true } },
           annexes: { where: { annexNumber: 11, status: { not: "voided" } } },
         },
@@ -112,6 +122,8 @@ export class SubmissionsService {
       include: {
         student: true,
         documents: { orderBy: [{ uploadedAt: "asc" }, { id: "asc" }] },
+        projectType: true,
+        reviewTemplate: true,
         qualificationCase: { include: { cycles: true } },
         annexes: { where: { annexNumber: 11, status: { not: "voided" } } },
       },
@@ -132,6 +144,8 @@ export class SubmissionsService {
       include: {
         student: true,
         documents: { orderBy: [{ uploadedAt: "asc" }, { id: "asc" }] },
+        projectType: true,
+        reviewTemplate: true,
         qualificationCase: { include: { cycles: true } },
         annexes: { where: { annexNumber: 11, status: { not: "voided" } } },
       },
@@ -146,6 +160,8 @@ export class SubmissionsService {
       include: {
         student: true,
         documents: { orderBy: [{ uploadedAt: "asc" }, { id: "asc" }] },
+        projectType: true,
+        reviewTemplate: true,
         qualificationCase: { include: { cycles: true } },
         annexes: { where: { annexNumber: 11, status: { not: "voided" } } },
       },
@@ -157,6 +173,29 @@ export class SubmissionsService {
     const primaryDocument = input.documents[0];
     if (!primaryDocument) {
       throw new BadRequestException("Se requiere al menos un documento");
+    }
+    if (!input.projectTypeId) {
+      throw new BadRequestException("Selecciona el tipo de investigación");
+    }
+
+    const projectType = await this.prisma.projectType.findFirst({
+      where: { id: input.projectTypeId, isActive: true },
+    });
+    if (!projectType) {
+      throw new BadRequestException(
+        "El tipo de investigación seleccionado no está disponible",
+      );
+    }
+
+    const reviewTemplate = await this.prisma.reviewTemplate.findFirst({
+      where: { projectTypeId: projectType.id, status: "published" },
+      include: { requirements: true },
+      orderBy: { version: "desc" },
+    });
+    if (!reviewTemplate) {
+      throw new BadRequestException(
+        "El tipo de investigación no tiene una plantilla publicada",
+      );
     }
 
     return this.prisma
@@ -178,6 +217,8 @@ export class SubmissionsService {
                 comment: input.comment ?? "",
                 status: "submitted",
                 classificationStatus: "awaiting-assignment",
+                projectTypeId: projectType.id,
+                reviewTemplateId: reviewTemplate.id,
               },
             });
             break;
@@ -218,6 +259,9 @@ export class SubmissionsService {
               title: createdSubmission.title,
               researcherName: user?.name ?? "",
               researcherEmail: user?.email ?? "",
+              projectType: projectType.name,
+              projectTypeCode: projectType.code,
+              reviewTemplateVersion: reviewTemplate.version,
               documents: input.documents.map((d) => ({
                 name: d.documentName,
                 sizeBytes: d.sizeBytes,
@@ -298,6 +342,35 @@ export class SubmissionsService {
     }
 
     const primaryDoc = dto.documents?.[0];
+    let nextProjectTypeId: string | undefined;
+    let nextReviewTemplateId: string | undefined;
+
+    if (dto.projectTypeId && dto.projectTypeId !== current.projectTypeId) {
+      if (current.classificationStatus !== "awaiting-assignment") {
+        throw new ConflictException(
+          "El tipo de investigación no se puede cambiar después de iniciar la estratificación",
+        );
+      }
+      const projectType = await this.prisma.projectType.findFirst({
+        where: { id: dto.projectTypeId, isActive: true },
+      });
+      if (!projectType) {
+        throw new BadRequestException(
+          "El tipo de investigación seleccionado no está disponible",
+        );
+      }
+      const reviewTemplate = await this.prisma.reviewTemplate.findFirst({
+        where: { projectTypeId: projectType.id, status: "published" },
+        orderBy: { version: "desc" },
+      });
+      if (!reviewTemplate) {
+        throw new BadRequestException(
+          "El tipo de investigación no tiene una plantilla publicada",
+        );
+      }
+      nextProjectTypeId = projectType.id;
+      nextReviewTemplateId = reviewTemplate.id;
+    }
 
     await this.prisma.$transaction(async (tx) => {
       await tx.submission.update({
@@ -307,6 +380,8 @@ export class SubmissionsService {
           comment: dto.comment !== undefined ? dto.comment : undefined,
           documentName: primaryDoc?.documentName ?? undefined,
           documentPath: primaryDoc?.documentPath ?? undefined,
+          projectTypeId: nextProjectTypeId,
+          reviewTemplateId: nextReviewTemplateId,
         },
       });
 

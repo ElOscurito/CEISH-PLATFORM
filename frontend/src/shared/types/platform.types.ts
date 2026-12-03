@@ -51,6 +51,10 @@ export interface StudentSubmission {
   classificationStatus: ClassificationStatus;
   riskLevel?: RiskLevel;
   classifiedAt?: string;
+  projectTypeId?: string;
+  projectTypeName?: string;
+  reviewTemplateId?: string;
+  reviewTemplateVersion?: number;
   qualificationId?: string;
   qualificationStatus?: QualificationStatus;
   qualificationCycle?: number;

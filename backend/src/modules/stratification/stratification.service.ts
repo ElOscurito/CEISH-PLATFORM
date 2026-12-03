@@ -1,7 +1,5 @@
 import {
-  BadRequestException,
   ConflictException,
-  ForbiddenException,
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
@@ -38,6 +36,8 @@ export class StratificationService {
         submission: {
           include: {
             student: true,
+            projectType: true,
+            reviewTemplate: true,
             documents: { orderBy: [{ uploadedAt: "asc" }, { id: "asc" }] },
             annexes: { where: { annexNumber: 11, status: { not: "voided" } } },
           },
@@ -80,6 +80,10 @@ export class StratificationService {
         document_name: sa.submission.documentName,
         researcher_name: sa.submission.student.name,
         researcher_email: sa.submission.student.email,
+        project_type_id: sa.submission.projectTypeId ?? null,
+        project_type_name: sa.submission.projectType?.name ?? null,
+        project_type_code: sa.submission.projectType?.code ?? null,
+        review_template_version: sa.submission.reviewTemplate?.version ?? null,
         classification_status: sa.submission.classificationStatus,
         final_risk_level: sa.submission.riskLevel,
         documents: sa.submission.documents.map((d) => ({
@@ -303,7 +307,7 @@ export class StratificationService {
     const assignment = await this.prisma.stratificationAssignment.findFirst({
       where: { id: assignmentId, stratifierId },
       include: {
-        submission: true,
+        submission: { include: { projectType: true } },
         annexes: { where: { annexNumber: { in: [23, 27] } } },
       },
     });
@@ -344,7 +348,12 @@ export class StratificationService {
         },
         orderBy: { createdAt: "desc" },
       });
-      const annexData = { ...annex, finalRiskLevel: "no-risk" };
+      const annexData = {
+        ...annex,
+        researchType:
+          assignment.submission.projectType?.name ?? annex.researchType,
+        finalRiskLevel: "no-risk",
+      };
 
       if (existingAnnex27) {
         const updatedAnnex27 = await tx.researchAnnex.update({

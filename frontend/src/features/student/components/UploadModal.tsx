@@ -1,11 +1,16 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { MAX_MB, validateResearchDocument } from '../../../services/storage';
+import {
+  reviewTemplateService,
+  type ProjectTypeSelection,
+} from '../../../services/reviewTemplateService';
 
 interface Props {
-  onConfirm: (files: File[], title: string, comment: string) => void;
+  onConfirm: (files: File[], title: string, comment: string, projectTypeId: string) => void;
   onCancel: () => void;
   initialTitle?: string;
   initialComment?: string;
+  initialProjectTypeId?: string;
   mode?: 'create' | 'edit';
 }
 
@@ -26,13 +31,25 @@ export function UploadModal({
   onCancel,
   initialTitle = '',
   initialComment = '',
+  initialProjectTypeId = '',
   mode = 'create',
 }: Props) {
   const [files, setFiles] = useState<File[]>([]);
   const [title, setTitle] = useState(initialTitle);
   const [comment, setComment] = useState(initialComment);
+  const [projectTypes, setProjectTypes] = useState<ProjectTypeSelection[]>([]);
+  const [projectTypeId, setProjectTypeId] = useState(initialProjectTypeId);
   const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    void reviewTemplateService.getAvailableProjectTypes()
+      .then((types) => {
+        setProjectTypes(types);
+        setProjectTypeId((current) => current || (mode === 'create' ? types[0]?.id || '' : ''));
+      })
+      .catch((cause: Error) => setError(cause.message));
+  }, [mode]);
 
   const selectFiles = (selected: File[]) => {
     const combined = [...files, ...selected]
@@ -64,7 +81,9 @@ export function UploadModal({
     setFiles((current) => current.filter((file) => fileKey(file) !== key));
   };
 
-  const canConfirm = files.length > 0 && title.trim().length > 0;
+  const canConfirm = files.length > 0
+    && title.trim().length > 0
+    && (mode !== 'create' || projectTypeId.length > 0);
 
   return (
     <div className="modal-backdrop" onClick={(event) => { if (event.target === event.currentTarget) onCancel(); }}>
@@ -81,6 +100,26 @@ export function UploadModal({
         </div>
 
         <div className="modal__body">
+          <div className="modal__field">
+            <label className="modal__label" htmlFor="research-project-type">Tipo de investigación</label>
+            <select
+              className="modal__input"
+              id="research-project-type"
+              value={projectTypeId}
+              onChange={(event) => setProjectTypeId(event.target.value)}
+              disabled={!projectTypes.length}
+              required
+            >
+              <option value="">{projectTypes.length ? 'Selecciona un tipo' : 'Cargando tipos...'}</option>
+              {projectTypes.map((type) => (
+                <option key={type.id} value={type.id}>{type.name}</option>
+              ))}
+            </select>
+            {projectTypes.length === 0 && !error && (
+              <p className="upload-zone__error">No hay tipos con plantilla publicada.</p>
+            )}
+          </div>
+
           <div className="modal__field">
             <label className="modal__label" htmlFor="research-title">Título de la investigación</label>
             <input
@@ -154,7 +193,7 @@ export function UploadModal({
           <button className="eval-btn eval-btn--outline" onClick={onCancel} type="button">Cancelar</button>
           <button
             className="eval-btn eval-btn--primary"
-            onClick={() => onConfirm(files, title.trim(), comment.trim())}
+            onClick={() => onConfirm(files, title.trim(), comment.trim(), projectTypeId)}
             disabled={!canConfirm}
             type="button"
           >
