@@ -1,3 +1,4 @@
+import type { Annex2Schedule } from '../../../shared/types/platform.types';
 import { useEffect, useState } from 'react';
 import { UploadModal } from '../../student/components/UploadModal';
 import { apiRequest } from '../../../services/http';
@@ -15,7 +16,7 @@ export function InitialSubmissionModal({onCancel,onCreated}:{onCancel:()=>void;o
   const [errors,setErrors]=useState<Record<string,string>>({});
   const [error,setError]=useState('');
   useEffect(()=>{let active=true;apiRequest<Configuration|null>('/api/extensions/submission-intake').then(data=>{if(active)setConfiguration(data);}).catch(e=>{if(active)setLoadError((e as Error).message);}).finally(()=>{if(active)setLoading(false);});return()=>{active=false;};},[]);
-  const confirm=async(documents:File[],title:string,comment:string)=>{
+  const confirm=async(documents:File[],title:string,comment:string,annex2Schedule:Annex2Schedule)=>{
     if(loading||loadError) throw new Error(loadError||'Espera a que cargue el formulario.');
     const invalid=validateAnswers(configuration?.fields??[],answers);
     setErrors(invalid);
@@ -24,7 +25,7 @@ export function InitialSubmissionModal({onCancel,onCreated}:{onCancel:()=>void;o
     for(const file of documents) payload.append('documents',file);
     const attachmentFields:string[]=[];
     for(const [fieldId,items] of Object.entries(attachments)) for(const {file} of items) {payload.append('attachments',file);attachmentFields.push(fieldId);}
-    payload.append('payload',JSON.stringify({title,comment,versionId:configuration?.id??null,answers,attachmentFields}));
+    payload.append('payload',JSON.stringify({title,comment,annex2Schedule,versionId:configuration?.id??null,answers,attachmentFields}));
     await apiRequest('/api/extensions/submission-intake',{method:'POST',body:payload});
     onCreated();
   };

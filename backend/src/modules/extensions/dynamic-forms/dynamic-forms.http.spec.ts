@@ -98,7 +98,8 @@ describe("dynamic forms HTTP integration", () => {
     expect(storage.uploadDocument).not.toHaveBeenCalled();
     expect(submissions.createSubmission).not.toHaveBeenCalled();
   });
-  test("multipart intake passes authenticated owner and validated answers", async () => {
+  test("multipart intake passes authenticated owner, schedule and validated answers", async () => {
+    const annex2Schedule = { items: [{ id: "goal", parentId: null, type: "objective", label: "Objetivo", startMonth: 1, durationMonths: 2 }] };
     const form = new FormData();
     form.append(
       "payload",
@@ -107,6 +108,7 @@ describe("dynamic forms HTTP integration", () => {
         versionId: version.id,
         answers: { field: "Justificación" },
         studentId: "intruder",
+        annex2Schedule,
       }),
     );
     form.append(
@@ -120,7 +122,7 @@ describe("dynamic forms HTTP integration", () => {
     });
     expect(response.status).toBe(201);
     expect(submissions.createSubmission).toHaveBeenCalledWith(
-      expect.objectContaining({ studentId: "owner" }),
+      expect.objectContaining({ studentId: "owner", annex2Schedule }),
       expect.objectContaining({
         versionId: version.id,
         answers: { field: "Justificación" },

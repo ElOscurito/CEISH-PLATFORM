@@ -139,7 +139,7 @@ export class DynamicSubmissionsController {
       (initial.files[id] ??= []).push(await upload(attachments[i]));
     }
     return this.submissions.createSubmission(
-      { studentId: user.id, title, comment, documents: uploadedDocuments },
+      { studentId: user.id, title, comment, annex2Schedule: b.annex2Schedule, documents: uploadedDocuments },
       initial,
     );
   }
