@@ -11,6 +11,7 @@ import { StratificationModule } from "./modules/stratification/stratification.mo
 import { QualificationsModule } from "./modules/qualification/qualifications.module";
 import { AnnexesModule } from "./modules/annexes/annexes.module";
 import { AdminModule } from "./modules/admin/admin.module";
+import { PerformanceModule } from "./modules/extensions/performance/performance.module";
 import { ReviewsModule } from "./modules/reviews/reviews.module";
 import { ConsultantsModule } from "./modules/extensions/consultants/consultants.module";
 import { ExternalResearchersModule } from "./modules/extensions/external-researchers/external-researchers.module";
@@ -35,6 +36,7 @@ import { ExternalResearchersModule } from "./modules/extensions/external-researc
     ConsultantsModule,
     ExternalResearchersModule,
     DynamicFormsModule,
+    PerformanceModule,
   ],
 })
 export class AppModule {}
