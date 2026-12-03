@@ -12,6 +12,7 @@ import { AnnexesModule } from "./modules/annexes/annexes.module";
 import { AdminModule } from "./modules/admin/admin.module";
 import { ReviewsModule } from "./modules/reviews/reviews.module";
 import { ConsultantsModule } from "./modules/extensions/consultants/consultants.module";
+import { ExternalResearchersModule } from "./modules/extensions/external-researchers/external-researchers.module";
 
 @Module({
   imports: [
@@ -31,6 +32,7 @@ import { ConsultantsModule } from "./modules/extensions/consultants/consultants.
     AdminModule,
     ReviewsModule,
     ConsultantsModule,
+    ExternalResearchersModule,
   ],
 })
 export class AppModule {}
