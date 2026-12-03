@@ -111,6 +111,15 @@ const ADMIN_NAV: NavItem[] = [
   },
   { to: '/admin/formularios', label: 'Formularios', icon: <span aria-hidden="true">▤</span> },
   { to: '/admin/desempeno', label: 'Desempeño', icon: <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M4 14V9m5 5V4m5 10V7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg> },
+  {
+    to: '/admin/estadisticas',
+    label: 'Estadísticas',
+    icon: (
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+        <path d="M3 15h12M5 12V8M9 12V4M13 12V6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      </svg>
+    ),
+  },
 ];
 
 const ROLE_NAV = { student: STUDENT_NAV, evaluator: EVALUATOR_NAV, admin: ADMIN_NAV };

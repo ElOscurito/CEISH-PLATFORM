@@ -20,6 +20,7 @@ import { ConsultantRequestsPage } from '../../features/extensions/consultants/pa
 import { ConsultantFeedbackView } from '../../features/extensions/consultants/components/ConsultantFeedbackView';
 import { ExternalRegistrationPage } from '../../features/extensions/external-researchers/ExternalRegistrationPage';
 import { ExternalDossiersPanel } from '../../features/extensions/external-researchers/ExternalDossiersPanel';
+import { AdminMetricsDashboard } from '../../features/extensions/admin-metrics/AdminMetricsDashboard';
 
 function RootRedirect() {
   const currentUser = useAuthStore((s) => s.currentUser);
@@ -69,6 +70,7 @@ export function AppRouter() {
           <Route path="/admin/expedientes-externos" element={<RequireRole role="admin"><ExternalDossiersPanel /></RequireRole>} />
           <Route path="/admin/investigaciones" element={<RequireRole role="admin"><ResearchManagementPanel /></RequireRole>} />
           <Route path="/admin/investigaciones/:submissionId" element={<RequireRole role="admin"><ResearchDetailPage /></RequireRole>} />
+          <Route path="/admin/estadisticas" element={<RequireRole role="admin"><AdminMetricsDashboard /></RequireRole>} />
         </Route>
 
         {/* Root redirect */}

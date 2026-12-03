@@ -19,6 +19,7 @@ function WordDocument({ url, onPages }: Props) {
   useEffect(() => {
     let active = true;
     const host = document.createElement('div');
+
     if (containerRef.current) {
         containerRef.current.replaceChildren(host);
     }

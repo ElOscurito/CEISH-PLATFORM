@@ -16,6 +16,7 @@ import { PerformanceModule } from "./modules/extensions/performance/performance.
 import { ReviewsModule } from "./modules/reviews/reviews.module";
 import { ConsultantsModule } from "./modules/extensions/consultants/consultants.module";
 import { ExternalResearchersModule } from "./modules/extensions/external-researchers/external-researchers.module";
+import { MetricsModule } from "./modules/extensions/metrics/metrics.module";
 
 @Module({
   imports: [
@@ -39,6 +40,7 @@ import { ExternalResearchersModule } from "./modules/extensions/external-researc
     DynamicFormsModule,
     PerformanceModule,
     VisualAnnotationsModule,
+    MetricsModule,
   ],
 })
 export class AppModule {}
